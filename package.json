@@ -1,6 +1,6 @@
 {
-  "name": "productive-mcp",
-  "version": "1.0.1",
+  "name": "@effect-digital/productive-mcp",
+  "version": "1.1.0",
   "type": "module",
   "main": "./build/index.js",
   "bin": {
@@ -31,12 +31,12 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/berwickgeek/productive-mcp.git"
+    "url": "git+https://github.com/effect-digital/productive-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/berwickgeek/productive-mcp/issues"
+    "url": "https://github.com/effect-digital/productive-mcp/issues"
   },
-  "homepage": "https://github.com/berwickgeek/productive-mcp#readme",
+  "homepage": "https://github.com/effect-digital/productive-mcp#readme",
   "engines": {
     "node": ">=18.0.0"
   },

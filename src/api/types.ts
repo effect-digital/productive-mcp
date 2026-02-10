@@ -531,3 +531,134 @@ export interface TaskReposition {
   move_after_id?: string;  // Move task after specified task ID
   placement?: number;      // Legacy parameter, not recommended
 }
+
+/**
+ * Booking entity interface for Productive API Resource Planner
+ * Represents scheduled time allocations for people on services or events
+ */
+export interface ProductiveBooking {
+  id: string;
+  type: 'bookings';
+  attributes: {
+    started_on: string;      // ISO date (YYYY-MM-DD)
+    ended_on: string;        // ISO date (YYYY-MM-DD)
+    time?: number;           // Minutes per day
+    percentage?: number;     // Percentage of daily capacity
+    total_time?: number;     // Total minutes for the entire period
+    note?: string;
+    draft: boolean;          // True if tentative/pending approval
+    approved_at?: string;
+    rejected_at?: string;
+    canceled_at?: string;
+    billable?: boolean;
+    created_at: string;
+    updated_at: string;
+    [key: string]: unknown;
+  };
+  relationships?: {
+    person?: {
+      data: {
+        id: string;
+        type: 'people';
+      };
+    };
+    service?: {
+      data: {
+        id: string;
+        type: 'services';
+      } | null;
+    };
+    event?: {
+      data: {
+        id: string;
+        type: 'events';
+      } | null;
+    };
+    approver?: {
+      data: {
+        id: string;
+        type: 'people';
+      } | null;
+    };
+    [key: string]: unknown;
+  };
+}
+
+/**
+ * Booking creation interface for Productive API
+ * Used when creating new bookings via POST requests
+ */
+export interface ProductiveBookingCreate {
+  data: {
+    type: 'bookings';
+    attributes: {
+      started_on: string;      // ISO date (YYYY-MM-DD)
+      ended_on: string;        // ISO date (YYYY-MM-DD)
+      time?: number;           // Minutes per day
+      percentage?: number;     // Percentage of daily capacity
+      total_time?: number;     // Total minutes for the entire period
+      note?: string;
+      draft?: boolean;         // Default: false
+    };
+    relationships: {
+      person: {
+        data: {
+          id: string;
+          type: 'people';
+        };
+      };
+      service?: {
+        data: {
+          id: string;
+          type: 'services';
+        };
+      };
+      event?: {
+        data: {
+          id: string;
+          type: 'events';
+        };
+      };
+    };
+  };
+}
+
+/**
+ * Booking update interface for Productive API
+ * Used when updating existing bookings via PATCH requests
+ */
+export interface ProductiveBookingUpdate {
+  data: {
+    type: 'bookings';
+    id: string;
+    attributes?: {
+      started_on?: string;
+      ended_on?: string;
+      time?: number;
+      percentage?: number;
+      total_time?: number;
+      note?: string;
+      draft?: boolean;
+    };
+  };
+}
+
+/**
+ * Event entity interface for Productive API
+ * Events are used for absences (vacation, sick leave, etc.)
+ */
+export interface ProductiveEvent {
+  id: string;
+  type: 'events';
+  attributes: {
+    name: string;
+    event_type_id?: number;
+    color?: string;
+    created_at: string;
+    updated_at: string;
+    [key: string]: unknown;
+  };
+  relationships?: {
+    [key: string]: unknown;
+  };
+}

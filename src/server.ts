@@ -22,6 +22,22 @@ import { moveTaskToList, moveTaskToListTool } from './tools/task-list-move.js';
 import { addToBacklog, addToBacklogTool } from './tools/task-backlog.js';
 import { taskRepositionTool, taskRepositionDefinition, taskRepositionSchema } from './tools/task-reposition.js';
 import { generateTimesheetPrompt, timesheetPromptDefinition, generateQuickTimesheetPrompt, quickTimesheetPromptDefinition } from './prompts/timesheet.js';
+import {
+  listBookingsTool,
+  getBookingTool,
+  createBookingTool,
+  updateBookingTool,
+  deleteBookingTool,
+  getPersonBookingsTool,
+  getAvailabilityTool,
+  listBookingsDefinition,
+  getBookingDefinition,
+  createBookingDefinition,
+  updateBookingDefinition,
+  deleteBookingDefinition,
+  getPersonBookingsDefinition,
+  getAvailabilityDefinition,
+} from './tools/bookings.js';
 
 export async function createServer() {
   // Initialize API client and config early to check user context
@@ -75,6 +91,13 @@ export async function createServer() {
       moveTaskToListTool,
       addToBacklogTool,
       taskRepositionDefinition,
+      listBookingsDefinition,
+      getBookingDefinition,
+      createBookingDefinition,
+      updateBookingDefinition,
+      deleteBookingDefinition,
+      getPersonBookingsDefinition,
+      getAvailabilityDefinition,
     ],
   }));
   
@@ -172,7 +195,28 @@ export async function createServer() {
           throw new Error('taskId is required for task repositioning');
         }
         return await taskRepositionTool(apiClient, args as z.infer<typeof taskRepositionSchema>);
-        
+
+      case 'list_bookings':
+        return await listBookingsTool(apiClient, args, config);
+
+      case 'get_booking':
+        return await getBookingTool(apiClient, args);
+
+      case 'create_booking':
+        return await createBookingTool(apiClient, args, config);
+
+      case 'update_booking':
+        return await updateBookingTool(apiClient, args);
+
+      case 'delete_booking':
+        return await deleteBookingTool(apiClient, args);
+
+      case 'get_person_bookings':
+        return await getPersonBookingsTool(apiClient, args, config);
+
+      case 'get_availability':
+        return await getAvailabilityTool(apiClient, args, config);
+
       default:
         throw new Error(`Unknown tool: ${name}`);
     }

@@ -1,8 +1,8 @@
 import { Config } from '../config/index.js';
-import { 
-  ProductiveCompany, 
-  ProductiveProject, 
-  ProductiveTask, 
+import {
+  ProductiveCompany,
+  ProductiveProject,
+  ProductiveTask,
   ProductiveBoard,
   ProductiveTaskList,
   ProductivePerson,
@@ -12,7 +12,11 @@ import {
   ProductiveService,
   ProductiveTimeEntry,
   ProductiveDeal,
-  ProductiveResponse, 
+  ProductiveBooking,
+  ProductiveBookingCreate,
+  ProductiveBookingUpdate,
+  ProductiveEvent,
+  ProductiveResponse,
   ProductiveSingleResponse,
   ProductiveTaskCreate,
   ProductiveTaskUpdate,
@@ -20,7 +24,7 @@ import {
   ProductiveTaskListCreate,
   ProductiveCommentCreate,
   ProductiveTimeEntryCreate,
-  ProductiveError 
+  ProductiveError
 } from './types.js';
 
 export class ProductiveAPIClient {
@@ -769,5 +773,168 @@ export class ProductiveAPIClient {
       console.error('Error repositioning task:', error);
       throw error;
     }
+  }
+
+  /**
+   * List bookings from the resource planner with optional filters
+   *
+   * @param params - Filter parameters for bookings
+   * @param params.person_id - Filter by person ID
+   * @param params.service_id - Filter by service ID (budget bookings)
+   * @param params.event_id - Filter by event ID (absence bookings)
+   * @param params.started_on_after - Filter bookings starting after this date (YYYY-MM-DD)
+   * @param params.ended_on_before - Filter bookings ending before this date (YYYY-MM-DD)
+   * @param params.draft - Filter by draft status (true = tentative, false = confirmed)
+   * @param params.limit - Number of results per page
+   * @param params.page - Page number for pagination
+   * @returns Promise resolving to paginated bookings response
+   */
+  async listBookings(params?: {
+    person_id?: string;
+    service_id?: string;
+    event_id?: string;
+    started_on_after?: string;
+    ended_on_before?: string;
+    draft?: boolean;
+    limit?: number;
+    page?: number;
+  }): Promise<ProductiveResponse<ProductiveBooking>> {
+    const queryParams = new URLSearchParams();
+
+    // Include relationships by default
+    queryParams.append('include', 'person,service,event');
+
+    if (params?.person_id) {
+      queryParams.append('filter[person_id]', params.person_id);
+    }
+
+    if (params?.service_id) {
+      queryParams.append('filter[service_id]', params.service_id);
+    }
+
+    if (params?.event_id) {
+      queryParams.append('filter[event_id]', params.event_id);
+    }
+
+    if (params?.started_on_after) {
+      queryParams.append('filter[after]', params.started_on_after);
+    }
+
+    if (params?.ended_on_before) {
+      queryParams.append('filter[before]', params.ended_on_before);
+    }
+
+    if (params?.draft !== undefined) {
+      queryParams.append('filter[draft]', params.draft.toString());
+    }
+
+    if (params?.limit) {
+      queryParams.append('page[size]', params.limit.toString());
+    }
+
+    if (params?.page) {
+      queryParams.append('page[number]', params.page.toString());
+    }
+
+    const queryString = queryParams.toString();
+    const path = `bookings${queryString ? `?${queryString}` : ''}`;
+
+    return this.makeRequest<ProductiveResponse<ProductiveBooking>>(path);
+  }
+
+  /**
+   * Get a specific booking by ID
+   *
+   * @param bookingId - The ID of the booking to retrieve
+   * @returns Promise resolving to the booking
+   */
+  async getBooking(bookingId: string): Promise<ProductiveSingleResponse<ProductiveBooking>> {
+    return this.makeRequest<ProductiveSingleResponse<ProductiveBooking>>(
+      `bookings/${bookingId}?include=person,service,event`
+    );
+  }
+
+  /**
+   * Create a new booking in the resource planner
+   *
+   * @param bookingData - Booking creation data
+   * @returns Promise resolving to the created booking
+   */
+  async createBooking(bookingData: ProductiveBookingCreate): Promise<ProductiveSingleResponse<ProductiveBooking>> {
+    return this.makeRequest<ProductiveSingleResponse<ProductiveBooking>>('bookings', {
+      method: 'POST',
+      body: JSON.stringify(bookingData),
+    });
+  }
+
+  /**
+   * Update an existing booking
+   *
+   * @param bookingId - The ID of the booking to update
+   * @param bookingData - Booking update data
+   * @returns Promise resolving to the updated booking
+   */
+  async updateBooking(
+    bookingId: string,
+    bookingData: ProductiveBookingUpdate
+  ): Promise<ProductiveSingleResponse<ProductiveBooking>> {
+    return this.makeRequest<ProductiveSingleResponse<ProductiveBooking>>(`bookings/${bookingId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(bookingData),
+    });
+  }
+
+  /**
+   * Delete a booking from the resource planner
+   *
+   * @param bookingId - The ID of the booking to delete
+   * @returns Promise resolving when the booking is deleted
+   */
+  async deleteBooking(bookingId: string): Promise<void> {
+    const url = `${this.config.PRODUCTIVE_API_BASE_URL}bookings/${bookingId}`;
+
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'X-Auth-Token': this.config.PRODUCTIVE_API_TOKEN,
+        'X-Organization-Id': this.config.PRODUCTIVE_ORG_ID,
+        'Content-Type': 'application/vnd.api+json',
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error(`Booking ${bookingId} not found.`);
+      }
+      throw new Error(`Delete failed with status ${response.status}: ${response.statusText}`);
+    }
+  }
+
+  /**
+   * List events (absence types like vacation, sick leave, etc.)
+   *
+   * @param params - Filter parameters for events
+   * @param params.limit - Number of results per page
+   * @param params.page - Page number for pagination
+   * @returns Promise resolving to paginated events response
+   */
+  async listEvents(params?: {
+    limit?: number;
+    page?: number;
+  }): Promise<ProductiveResponse<ProductiveEvent>> {
+    const queryParams = new URLSearchParams();
+
+    if (params?.limit) {
+      queryParams.append('page[size]', params.limit.toString());
+    }
+
+    if (params?.page) {
+      queryParams.append('page[number]', params.page.toString());
+    }
+
+    const queryString = queryParams.toString();
+    const path = `events${queryString ? `?${queryString}` : ''}`;
+
+    return this.makeRequest<ProductiveResponse<ProductiveEvent>>(path);
   }
 }

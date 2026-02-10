@@ -12,6 +12,7 @@ An MCP (Model Context Protocol) server that enables Claude Desktop, Claude Code,
 - **Board & Task List Management**: Create and manage boards and task lists within projects
 - **People Management**: List people in your organization with filtering options
 - **Workflow Management**: List and work with workflow statuses for proper task status updates
+- **Resource Planner / Bookings**: Manage bookings, check availability, and schedule work allocations or absences
 - **User Context**: Supports "me" references when PRODUCTIVE_USER_ID is configured
 - **Activity Tracking**: View activities and recent updates across your organization
 
@@ -362,6 +363,83 @@ Parameters:
 - `limit` (optional): Number of recent updates to return (default: 20)
 - `hours` (optional): Number of hours to look back (default: 24)
 
+### Resource Planner / Booking Tools
+
+#### list_bookings
+List bookings from the resource planner with optional filters
+
+Parameters:
+- `person_id` (optional): Filter by person ID (use "me" for configured user)
+- `service_id` (optional): Filter by service ID (for budget bookings)
+- `event_id` (optional): Filter by event ID (for absence bookings)
+- `booking_type` (optional): Filter by type ('service' for budget, 'event' for absences)
+- `started_on_after` (optional): Filter bookings starting after this date (YYYY-MM-DD)
+- `ended_on_before` (optional): Filter bookings ending before this date (YYYY-MM-DD)
+- `draft` (optional): Filter by draft status (true = tentative, false = confirmed)
+- `limit` (optional): Number of bookings to return (1-200, default: 30)
+
+#### get_booking
+Get detailed information about a specific booking
+
+Parameters:
+- `booking_id` (required): The ID of the booking to retrieve
+
+#### create_booking
+Create a new booking in the resource planner
+
+Parameters:
+- `person_id` (required): ID of the person to book (use "me" for configured user)
+- `started_on` (required): Start date in YYYY-MM-DD format
+- `ended_on` (required): End date in YYYY-MM-DD format
+- `service_id` (optional): Service ID for budget booking (mutually exclusive with event_id)
+- `event_id` (optional): Event ID for absence booking (mutually exclusive with service_id)
+- `time` (optional): Minutes per day (e.g., 480 = 8 hours/day)
+- `percentage` (optional): Percentage of daily capacity (1-100)
+- `total_time` (optional): Total minutes for the entire booking period
+- `note` (optional): Note for the booking
+- `draft` (optional): Create as tentative/draft booking (default: false)
+
+#### update_booking
+Update an existing booking
+
+Parameters:
+- `booking_id` (required): The ID of the booking to update
+- `started_on` (optional): New start date
+- `ended_on` (optional): New end date
+- `time` (optional): New minutes per day
+- `percentage` (optional): New percentage of daily capacity
+- `total_time` (optional): New total minutes
+- `note` (optional): New note
+- `draft` (optional): Set draft/tentative status
+
+#### delete_booking
+Delete a booking from the resource planner
+
+Parameters:
+- `booking_id` (required): The ID of the booking to delete
+
+#### get_person_bookings
+Get all bookings for a specific person (convenience wrapper)
+
+Parameters:
+- `person_id` (required): Person ID (use "me" for configured user)
+- `started_on_after` (optional): Filter bookings starting after this date
+- `ended_on_before` (optional): Filter bookings ending before this date
+- `booking_type` (optional): Filter by type ('service' or 'event')
+- `include_tentative` (optional): Include tentative/draft bookings (default: true)
+- `limit` (optional): Number of bookings to return (default: 50)
+
+#### get_availability
+Calculate availability and utilization for a person over a date range
+
+Parameters:
+- `person_id` (required): Person ID (use "me" for configured user)
+- `start_date` (required): Start date in YYYY-MM-DD format
+- `end_date` (required): End date in YYYY-MM-DD format
+- `daily_capacity_minutes` (optional): Daily capacity in minutes (default: 480 = 8 hours)
+- `exclude_weekends` (optional): Exclude weekends from calculation (default: true)
+- `include_tentative` (optional): Include tentative bookings in calculation (default: false)
+
 ## Common Workflows
 
 ### Updating Task Status
@@ -394,10 +472,55 @@ When `PRODUCTIVE_USER_ID` is configured, you can use "me" in several tools:
 
 1. **Create a board**: `create_board`
 2. **Create task lists**: `create_task_list`
-3. **Create tasks**: `create_task` 
+3. **Create tasks**: `create_task`
 4. **Add comments**: `add_task_comment`
 5. **Update status**: Use `list_workflow_statuses` then `update_task_status`
 6. **Track progress**: Use `list_activities` or `get_recent_updates`
+
+### Resource Planning Workflows
+
+#### Check Your Availability
+```
+get_availability {
+  "person_id": "me",
+  "start_date": "2026-02-10",
+  "end_date": "2026-02-14"
+}
+```
+
+#### Create a Budget Booking (Work Allocation)
+```
+create_booking {
+  "person_id": "12345",
+  "started_on": "2026-02-17",
+  "ended_on": "2026-02-21",
+  "service_id": "67890",
+  "time": 360,
+  "note": "Sprint 42 development work"
+}
+```
+
+#### Create an Absence Booking (Vacation)
+```
+create_booking {
+  "person_id": "me",
+  "started_on": "2026-03-01",
+  "ended_on": "2026-03-05",
+  "event_id": "vacation_event_id",
+  "percentage": 100,
+  "note": "Annual leave",
+  "draft": true
+}
+```
+
+#### Booking Types
+- **Budget bookings**: Allocate a person to work on a service (requires `service_id`)
+- **Absence bookings**: Track time off like vacation, sick leave (requires `event_id`)
+
+#### Allocation Methods
+- `time`: Minutes per day (e.g., 480 = 8 hours/day)
+- `percentage`: Percentage of daily capacity (e.g., 50 = half day)
+- `total_time`: Total minutes for the entire booking period
 
 ## Development
 
